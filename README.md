@@ -2,6 +2,8 @@
 
 A small web calculator for the **"Tire Circumference, mm"** setting in a Ford's body control module (BdyCM), as shown in [FORScan](https://forscan.org/). Enter your current tire size, the value stored now, and the new tire size. It gives you the new value to write.
 
+**Live app: [ahsdev.com.tr/ftc](https://ahsdev.com.tr/ftc/)**
+
 It runs in the browser: one HTML file with no build step, dependencies or tracking.
 
 ## Features
@@ -38,8 +40,7 @@ new value     = old value × new circumference / old circumference
 
 ## Usage
 
-Open `index.html` in any browser, or use the hosted version on GitHub Pages:
-**https://alihaktan35.github.io/Forscan-Tire-Circumference/**
+Use the live app at **https://ahsdev.com.tr/ftc/**, or open `index.html` in any browser.
 
 1. In FORScan, read the BdyCM configuration and note **Tire Circumference, mm**.
 2. Enter your current tire size (for example `215/55 R17`) and that value.
@@ -49,9 +50,9 @@ Open `index.html` in any browser, or use the hosted version on GitHub Pages:
 
 Tire sizes can be written as `225/45 R18`, `225/45R18`, `225/45/18`, `P225/45R18` or `LT265/70R17`. You can also paste the full sidewall marking, such as `225/45 ZR18 94W XL`. The load index, speed rating and XL are ignored.
 
-### Hosting on GitHub Pages
+### Hosting your own copy
 
-In the repository, go to **Settings → Pages**, choose **Deploy from a branch**, then select `main` and the `/ (root)` folder.
+Upload `index.html` to any web server. For GitHub Pages: in your fork, go to **Settings → Pages**, choose **Deploy from a branch**, then select `main` and the `/ (root)` folder.
 
 ## Disclaimer
 
