@@ -9,6 +9,9 @@
 /* apply saved theme before paint */
 try{const t=localStorage.getItem('tirecirc.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 </script>
+<meta name="description" content="Calculate the new “Tire Circumference, mm” value for a Ford body control module (BdyCM) in FORScan when changing tire size. English / Türkçe.">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2317181a'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23b9bdc2'/%3E%3Ccircle cx='16' cy='16' r='15' fill='none' stroke='%23ffd21f' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +53,7 @@ input[aria-invalid=true]{border-color:var(--bad)}
 .chips button:hover,.seg button:hover,.icon:hover{border-color:var(--ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink)}
 .out{display:grid;gap:20px}
 .hero{background:var(--rub);color:#f4f4f2;border-radius:12px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:end}
@@ -76,11 +80,12 @@ th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--mute);font-size:14px}
 .sum{font-size:15px;line-height:1.7}
 .sum code{font:500 15px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
-.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;border-top:1px solid var(--line)}
+.lower{border-top:1px solid var(--line)}
+.lower>.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 footer{color:var(--mute);font-size:14px;text-align:center}
 footer p{max-width:80ch;margin-inline:auto!important}
 footer a{color:inherit}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}.lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}.lower>.wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.delta{text-align:left}.fig{height:240px}th,td{padding:6px 4px;font-size:13px}.icon span{display:none}}
 </style>
 </head>
@@ -124,8 +129,8 @@ footer a{color:inherit}
 </div>
 </form>
 
-<section class="out" aria-live="polite">
-<div class="hero">
+<section class="out">
+<div class="hero" aria-live="polite">
 <div><p class="k" data-t="newVal"></p><p class="big" id="big">–<small>mm</small></p></div>
 <div class="delta"><b id="pct">–</b><span data-t="change"></span></div>
 </div>
@@ -136,7 +141,7 @@ footer a{color:inherit}
 </div>
 </div></main>
 
-<section class="band lower"><div class="wrap" style="display:contents">
+<section class="band lower"><div class="wrap">
 <div>
 <h2 data-t="how"></h2>
 <div class="sum" id="sum"></div>
@@ -214,7 +219,7 @@ const f0=n=>nf(Math.round(n),0),f1=n=>nf(n,1);
 const sg=n=>(n>0?'+':n<0?'−':'±')+t('pct')(nf(Math.abs(n),2));
 
 function parse(x){
-  const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^(?:P|LT)?(\d{3})\/(\d{2,3})(?:Z?R|-|D|B)?(\d{2}(?:\.\d)?)$/);
+  const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^(?:P|LT)?(\d{3})\/(\d{2,3})(?:Z?R|-|D|B|\/)?(\d{2}(?:\.\d)?)(?:\d{2,3}(?:\/\d{2,3})?[A-Y]{1,2})?(?:XL|RF)?$/);
   if(!m)return null;
   const w=+m[1],a=+m[2],r=+m[3];
   if(w<125||w>405||a<20||a>95||r<10||r>26)return null;
@@ -238,6 +243,7 @@ function calc(){
   $('newErr').textContent=n?'':t('errSize')('225/45 R18');
   $('valErr').textContent=vOk?'':t('errVal');
   try{localStorage.setItem(KEY,JSON.stringify({oldSize:$('oldSize').value,oldVal:$('oldVal').value,newSize:$('newSize').value}))}catch(e){}
+  $('copy').disabled=!(o&&n&&vOk);
   if(!o||!n||!vOk){res=null;$('big').innerHTML='–<small>mm</small>';$('pct').textContent='–';$('stats').innerHTML='';$('verdict').textContent=t('fill');$('verdict').className='note';$('sum').textContent='';$('spd').tBodies[0].innerHTML='';draw();return}
   const ratio=n.c/o.c,nv=v*ratio,pct=(ratio-1)*100,factor=v/o.c;
   res={o,n,v,nv,pct,ratio,factor};

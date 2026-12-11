@@ -47,7 +47,7 @@ Open `index.html` in any browser, or use the hosted version on GitHub Pages:
 4. Write the new value back to the BdyCM in FORScan.
 5. Compare the speedometer with a GPS speed at a steady speed.
 
-Tire sizes can be written as `225/45 R18`, `225/45R18`, `P225/45R18` or `LT265/70R17`.
+Tire sizes can be written as `225/45 R18`, `225/45R18`, `225/45/18`, `P225/45R18` or `LT265/70R17`. You can also paste the full sidewall marking, such as `225/45 ZR18 94W XL`. The load index, speed rating and XL are ignored.
 
 ### Hosting on GitHub Pages
 
