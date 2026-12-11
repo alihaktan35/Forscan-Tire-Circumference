@@ -1,5 +1,7 @@
 # Forscan Tire Circumference
 
+![Tire Circumference Calculator: 215/55 R17 to 225/45 R18 gives 2010 mm](assets/cover.webp)
+
 A small web calculator for the **"Tire Circumference, mm"** setting in a Ford's body control module (BdyCM), as shown in [FORScan](https://forscan.org/). Enter your current tire size, the value stored now, and the new tire size. It gives you the new value to write.
 
 **Live app: [ahsdev.com.tr/ftc](https://ahsdev.com.tr/ftc/)**
