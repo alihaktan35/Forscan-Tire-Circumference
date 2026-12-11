@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tire circumference calculator</title>
-<meta name="claude:search" content="A calculator for the tire circumference value stored in a car's body control module when changing tire size. Enter the old tire size, the old stored value and the new tire size; it scales the value, shows the percentage change and the speedometer error. Two tires are drawn side by side to true relative scale, like a tire sidewall chart.">
+<meta name="claude:search" content="A calculator for the tire circumference value stored in a car's body control module when changing tire size, in English and Turkish with a night mode. Enter the old tire size, the old stored value and the new tire size; it scales the value, shows the percentage change and the speedometer error. Two tires are drawn side by side to true relative scale, like a tire sidewall chart.">
+<script>
+/* apply saved theme before paint */
+try{const t=localStorage.getItem('tirecirc.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +25,13 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button,.icon{font:600 15px Barlow,sans-serif;min-height:44px;min-width:48px;padding:0 12px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.icon{border:1px solid var(--line);border-radius:8px;display:inline-flex;align-items:center;gap:8px}
+.icon svg{width:20px;height:20px}
 h1{font:700 clamp(32px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
 h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
 .lede{color:var(--mute);max-width:62ch;margin:0 0 28px}
@@ -33,15 +44,16 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 input{width:100%;font:500 18px/1 Barlow,sans-serif;padding:11px 12px;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input[aria-invalid=true]{border-color:var(--bad)}
-.err{color:var(--bad);font-size:14px;margin:4px 0 0;min-height:0}
+.err{color:var(--bad);font-size:14px;margin:4px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{font:500 14px Barlow,sans-serif;padding:6px 10px;min-height:34px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.chips button:hover{border-color:var(--ink)}
+.chips button:hover,.seg button:hover,.icon:hover{border-color:var(--ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink)}
 .out{display:grid;gap:20px}
 .hero{background:var(--rub);color:#f4f4f2;border-radius:12px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:end}
+:root[data-theme=dark] .hero{border:1px solid var(--line)}
 .hero .k{font:600 15px Barlow,sans-serif;color:#b8bbbf;margin:0}
 .big{font:700 clamp(64px,10vw,108px)/.9 "Barlow Condensed",sans-serif;color:var(--acc);white-space:nowrap;margin:4px 0 0}
 .big small{font-size:.32em;color:#f4f4f2;margin-left:6px}
@@ -50,10 +62,10 @@ input[aria-invalid=true]{border-color:var(--bad)}
 .fig{position:relative;height:300px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font-family:"Barlow Condensed",sans-serif;font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 20px}
 .stat{border-top:2px solid var(--ink);padding-top:8px}
 .stat p{margin:0;font-size:14px;color:var(--mute)}
-.stat b{font:700 28px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat b{font:700 26px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap}
 .note{border-left:4px solid var(--acc);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin:0}
 .note.bad{border-color:var(--bad)}
 .note.ok{border-color:var(--ok)}
@@ -66,48 +78,57 @@ th{font-weight:600;color:var(--mute);font-size:14px}
 .sum code{font:500 15px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;border-top:1px solid var(--line)}
 footer{color:var(--mute);font-size:14px}
+footer a{color:inherit}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}.lower{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.delta{text-align:left}.fig{height:240px}th,td{padding:6px 4px;font-size:13px}}
-@media(prefers-reduced-motion:no-preference){.tire{transition:transform .35s ease}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.delta{text-align:left}.fig{height:240px}th,td{padding:6px 4px;font-size:13px}.icon span{display:none}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
-<h1>Tire circumference calculator</h1>
-<p class="lede">Find the new “Tire Circumference, mm” value for the body control module when you change tire size. It scales your current stored value by how much bigger or smaller the new tire is.</p>
+<div class="top">
+<h1 data-t="title">Tire circumference calculator</h1>
+<div class="tools">
+<div class="seg" role="group" aria-label="Language / Dil">
+<button type="button" id="lang-en" aria-pressed="true">EN</button>
+<button type="button" id="lang-tr" aria-pressed="false">TR</button>
+</div>
+<button type="button" class="icon" id="theme" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeLabel">Night mode</span></button>
+</div>
+</div>
+<p class="lede" data-t="lede"></p>
 
 <div class="grid">
 <form class="panel" id="f" novalidate>
 <fieldset>
-<legend>Current tires</legend>
-<label for="oldSize">Tire size</label>
+<legend data-t="cur"></legend>
+<label for="oldSize" data-t="size"></label>
 <input id="oldSize" inputmode="text" autocomplete="off" placeholder="215/55 R17">
 <p class="err" id="oldErr" role="alert"></p>
-<label for="oldVal">Stored value now, mm</label>
+<label for="oldVal" data-t="stored"></label>
 <input id="oldVal" type="number" inputmode="numeric" min="1000" max="4000" step="1" placeholder="2036">
-<p class="hint">From the BdyCM settings, “Tire Circumference, mm”.</p>
+<p class="hint" data-t="storedHint"></p>
 <p class="err" id="valErr" role="alert"></p>
 </fieldset>
 <fieldset>
-<legend>New tires</legend>
-<label for="newSize">Tire size</label>
+<legend data-t="new"></legend>
+<label for="newSize" data-t="size"></label>
 <input id="newSize" inputmode="text" autocomplete="off" placeholder="225/45 R18">
 <p class="err" id="newErr" role="alert"></p>
-<div class="chips" id="chips" aria-label="Common sizes"></div>
+<div class="chips" id="chips"></div>
 </fieldset>
 <div class="btns">
-<button type="button" class="btn" id="copy">Copy new value</button>
-<button type="button" class="btn ghost" id="swap">Swap tires</button>
-<button type="button" class="btn ghost" id="reset">Reset</button>
+<button type="button" class="btn" id="copy" data-t="copy"></button>
+<button type="button" class="btn ghost" id="swap" data-t="swap"></button>
+<button type="button" class="btn ghost" id="reset" data-t="reset"></button>
 </div>
 </form>
 
 <section class="out" aria-live="polite">
 <div class="hero">
-<div><p class="k">New “Tire Circumference, mm”</p><p class="big" id="big">–<small>mm</small></p></div>
-<div class="delta"><b id="pct">–</b>size change</div>
+<div><p class="k" data-t="newVal"></p><p class="big" id="big">–<small>mm</small></p></div>
+<div class="delta"><b id="pct">–</b><span data-t="change"></span></div>
 </div>
-<div class="fig" id="fig"><svg id="s" role="img" aria-label="Old and new tire drawn to scale"></svg></div>
+<div class="fig" id="fig"><svg id="s" role="img"></svg></div>
 <div class="stats" id="stats"></div>
 <p class="note" id="verdict"></p>
 </section>
@@ -116,36 +137,89 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band lower"><div class="wrap" style="display:contents">
 <div>
-<h2>How it is worked out</h2>
+<h2 data-t="how"></h2>
 <div class="sum" id="sum"></div>
 </div>
 <div>
-<h2>Speedometer if you don’t change the value</h2>
-<p class="hint" style="margin:0 0 10px">Speed shown on the cluster vs. real speed on the new tires, with the old value still stored.</p>
-<div class="scroll"><table id="spd"><thead><tr><th>Shown</th><th>Real speed</th><th>Difference</th></tr></thead><tbody></tbody></table></div>
+<h2 data-t="spdH"></h2>
+<p class="hint" style="margin:0 0 10px" data-t="spdHint"></p>
+<div class="scroll"><table id="spd"><thead><tr><th data-t="shown"></th><th data-t="real"></th><th data-t="diff"></th></tr></thead><tbody></tbody></table></div>
 </div>
 </div></section>
 
-<footer class="band" style="padding-top:0"><div class="wrap">Results are calculated from the tire's nominal size. Real tires vary a little by brand and wear, so check the speedometer against GPS after you change the setting. Change module settings at your own risk.</div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap"><span data-t="foot"></span> <a href="https://github.com/alihaktan35/Forscan-Tire-Circumference">GitHub</a></div></footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
+const root=document.documentElement;
 const SIZES=['205/60 R16','215/55 R17','225/50 R17','225/45 R18','235/45 R18','235/40 R19','255/55 R18','265/65 R17','265/60 R18','255/55 R20'];
 const DEF={oldSize:'215/55 R17',oldVal:'2036',newSize:'225/45 R18'};
-const KEY='tirecirc.v1';
+const KEY='tirecirc.v1',LKEY='tirecirc.lang',TKEY='tirecirc.theme';
 
-function parse(t){
-  const m=String(t).toUpperCase().replace(/\s+/g,'').match(/^(?:P|LT)?(\d{3})\/(\d{2,3})(?:Z?R|-|D|B)?(\d{2}(?:\.\d)?)$/);
+/* FORScan setting names ("Tire Circumference, mm", BdyCM) stay in English in both languages, as FORScan shows them. */
+const T={
+en:{
+  doc:'Tire circumference calculator',title:'Tire circumference calculator',
+  lede:'Find the new “Tire Circumference, mm” value for the body control module (BdyCM) when you change tire size. It scales your current stored value by how much bigger or smaller the new tire is.',
+  cur:'Current tires',new:'New tires',size:'Tire size',stored:'Stored value now, mm',
+  storedHint:'From the BdyCM settings, “Tire Circumference, mm”.',
+  copy:'Copy new value',copied:'Copied',copyFail:'Copy failed – select the number',swap:'Swap tires',reset:'Reset',
+  newVal:'New “Tire Circumference, mm”',change:'size change',
+  errSize:x=>`Write it like ${x}.`,errVal:'Enter the stored value, 1000–4000 mm.',fill:'Fill in both tire sizes and the stored value.',
+  curT:'Current',newT:'New',figL:'Old and new tire drawn to scale',chips:'Common sizes',
+  sDia:'Overall diameter',sCirc:'Unloaded circumference',sSide:'Sidewall height',sRev:'Revolutions per km',
+  ok:'Within ±2 %: a normal size change. Write the new value and check the speedometer against GPS.',
+  mid:'Between 2 and 3 %: usually fine, but at the edge of the common ±3 % limit. Check the tire fits and is approved for your car.',
+  bad:'Over 3 %: this is a large change. ABS, stability control and cruise control may not like it, and the tire may not be approved for your car.',
+  odd:p=>` Note: your stored value is ${p} of the current tire's nominal circumference; usually it is about 96–98 %. Check the current size is right.`,
+  how:'How it is worked out',
+  dia:'Diameter',diaF:'rim × 25.4 + 2 × width × aspect ÷ 100',circ:'Circumference',circF:'π × diameter',nv:'New value',nvF:'stored value × new ÷ old',
+  sumNote:"The stored value is the rolling circumference, which is a little less than the unloaded one because the tire flattens under the car's weight. Scaling from your stored value keeps that difference.",
+  spdH:'Speedometer if you don’t change the value',spdHint:'Speed shown on the cluster vs. real speed on the new tires, with the old value still stored.',
+  shown:'Shown',real:'Real speed',diff:'Difference',kmh:'km/h',
+  foot:"Results are calculated from the tire's nominal size. Real tires vary a little by brand and wear, so check the speedometer against GPS after you change the setting. Change module settings at your own risk.",
+  night:'Night mode',day:'Day mode',loc:'en-US',pct:s=>s+' %'
+},
+tr:{
+  doc:'Lastik çevresi hesaplayıcı',title:'Lastik çevresi hesaplayıcı',
+  lede:'Lastik ebadını değiştirdiğinizde gövde kontrol modülüne (BdyCM) yazılacak yeni “Tire Circumference, mm” değerini bulun. Mevcut kayıtlı değerinizi, yeni lastiğin ne kadar büyük ya da küçük olduğuna göre ölçekler.',
+  cur:'Mevcut lastikler',new:'Yeni lastikler',size:'Lastik ebadı',stored:'Şu an kayıtlı değer, mm',
+  storedHint:'BdyCM ayarlarındaki “Tire Circumference, mm” değeri.',
+  copy:'Yeni değeri kopyala',copied:'Kopyalandı',copyFail:'Kopyalanamadı – sayıyı seçin',swap:'Lastiklerin yerini değiştir',reset:'Sıfırla',
+  newVal:'Yeni “Tire Circumference, mm”',change:'ebat farkı',
+  errSize:x=>`Şu şekilde yazın: ${x}.`,errVal:'Kayıtlı değeri girin, 1000–4000 mm.',fill:'Her iki lastik ebadını ve kayıtlı değeri girin.',
+  curT:'Mevcut',newT:'Yeni',figL:'Eski ve yeni lastik ölçekli çizim',chips:'Yaygın ebatlar',
+  sDia:'Toplam çap',sCirc:'Yüksüz çevre',sSide:'Yanak yüksekliği',sRev:'Km başına tur',
+  ok:'±%2 içinde: normal bir ebat değişikliği. Yeni değeri yazın ve hız göstergesini GPS ile karşılaştırın.',
+  mid:'%2 ile %3 arası: genelde sorun olmaz, ama yaygın ±%3 sınırına yakın. Lastiğin sığdığını ve aracınız için onaylı olduğunu kontrol edin.',
+  bad:'%3’ün üzerinde: bu büyük bir değişiklik. ABS, denge kontrolü ve hız sabitleyici bundan etkilenebilir, lastik aracınız için onaylı olmayabilir.',
+  odd:p=>` Not: kayıtlı değeriniz mevcut lastiğin nominal çevresinin ${p} kadarı; genelde yaklaşık %96–98 olur. Mevcut ebadı doğru girdiğinizi kontrol edin.`,
+  how:'Nasıl hesaplanır',
+  dia:'Çap',diaF:'jant × 25,4 + 2 × taban genişliği × yanak oranı ÷ 100',circ:'Çevre',circF:'π × çap',nv:'Yeni değer',nvF:'kayıtlı değer × yeni ÷ eski',
+  sumNote:'Kayıtlı değer, yuvarlanma çevresidir; lastik aracın ağırlığı altında biraz basıldığı için yüksüz çevreden biraz kısadır. Kayıtlı değerinizden ölçeklemek bu farkı korur.',
+  spdH:'Değeri değiştirmezseniz hız göstergesi',spdHint:'Eski değer kayıtlıyken, yeni lastiklerde göstergede görünen hız ile gerçek hız.',
+  shown:'Gösterilen',real:'Gerçek hız',diff:'Fark',kmh:'km/sa',
+  foot:'Sonuçlar lastiğin nominal ebadından hesaplanır. Gerçek lastikler markaya ve aşınmaya göre biraz farklıdır; ayarı değiştirdikten sonra hız göstergesini GPS ile kontrol edin. Modül ayarlarını değiştirmek sizin sorumluluğunuzdadır.',
+  night:'Gece modu',day:'Gündüz modu',loc:'tr-TR',pct:s=>'%'+s
+}};
+let L='en';
+try{L=localStorage.getItem(LKEY)||((navigator.language||'').toLowerCase().startsWith('tr')?'tr':'en')}catch(e){}
+if(!T[L])L='en';
+const t=k=>T[L][k];
+
+const nf=(n,d)=>n.toLocaleString(t('loc'),{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const f0=n=>nf(Math.round(n),0),f1=n=>nf(n,1);
+const sg=n=>(n>0?'+':n<0?'−':'±')+t('pct')(nf(Math.abs(n),2));
+
+function parse(x){
+  const m=String(x).toUpperCase().replace(/\s+/g,'').match(/^(?:P|LT)?(\d{3})\/(\d{2,3})(?:Z?R|-|D|B)?(\d{2}(?:\.\d)?)$/);
   if(!m)return null;
   const w=+m[1],a=+m[2],r=+m[3];
   if(w<125||w>405||a<20||a>95||r<10||r>26)return null;
   const d=r*25.4+2*w*a/100;
   return{w,a,r,d,c:Math.PI*d,side:w*a/100,label:`${w}/${a} R${r}`};
 }
-const f0=n=>Math.round(n).toLocaleString('en-US');
-const f1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
-const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toFixed(2)+' %';
 
 let st={};
 try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
@@ -159,45 +233,45 @@ function calc(){
   const o=parse($('oldSize').value),n=parse($('newSize').value),v=+$('oldVal').value;
   const vOk=v>=1000&&v<=4000;
   $('oldSize').setAttribute('aria-invalid',!o);$('newSize').setAttribute('aria-invalid',!n);$('oldVal').setAttribute('aria-invalid',!vOk);
-  $('oldErr').textContent=o?'':'Write it like 215/55 R17.';
-  $('newErr').textContent=n?'':'Write it like 225/45 R18.';
-  $('valErr').textContent=vOk?'':'Enter the stored value, 1000–4000 mm.';
+  $('oldErr').textContent=o?'':t('errSize')('215/55 R17');
+  $('newErr').textContent=n?'':t('errSize')('225/45 R18');
+  $('valErr').textContent=vOk?'':t('errVal');
   try{localStorage.setItem(KEY,JSON.stringify({oldSize:$('oldSize').value,oldVal:$('oldVal').value,newSize:$('newSize').value}))}catch(e){}
-  if(!o||!n||!vOk){res=null;$('big').innerHTML='–<small>mm</small>';$('pct').textContent='–';$('stats').innerHTML='';$('verdict').textContent='Fill in both tire sizes and the stored value.';$('verdict').className='note';$('sum').textContent='';$('spd').tBodies[0].innerHTML='';draw();return}
+  if(!o||!n||!vOk){res=null;$('big').innerHTML='–<small>mm</small>';$('pct').textContent='–';$('stats').innerHTML='';$('verdict').textContent=t('fill');$('verdict').className='note';$('sum').textContent='';$('spd').tBodies[0].innerHTML='';draw();return}
   const ratio=n.c/o.c,nv=v*ratio,pct=(ratio-1)*100,factor=v/o.c;
   res={o,n,v,nv,pct,ratio,factor};
   $('big').innerHTML=`${f0(nv)}<small>mm</small>`;
   $('pct').textContent=sg(pct);
   $('stats').innerHTML=[
-    ['Overall diameter',`${f1(o.d)} → ${f1(n.d)} mm`],
-    ['Unloaded circumference',`${f0(o.c)} → ${f0(n.c)} mm`],
-    ['Sidewall height',`${f1(o.side)} → ${f1(n.side)} mm`],
-    ['Revolutions per km',`${f0(1e6/v)} → ${f0(1e6/nv)}`]
+    [t('sDia'),`${f1(o.d)} → ${f1(n.d)} mm`],
+    [t('sCirc'),`${f0(o.c)} → ${f0(n.c)} mm`],
+    [t('sSide'),`${f1(o.side)} → ${f1(n.side)} mm`],
+    [t('sRev'),`${f0(1e6/v)} → ${f0(1e6/nv)}`]
   ].map(([k,x])=>`<div class="stat"><p>${k}</p><b>${x}</b></div>`).join('');
   const a=Math.abs(pct),vd=$('verdict');
-  if(a<=2){vd.className='note ok';vd.textContent='Within ±2 %: a normal size change. Write the new value and check the speedometer against GPS.'}
-  else if(a<=3){vd.className='note';vd.textContent='Between 2 and 3 %: usually fine, but at the edge of the common ±3 % limit. Check the tire fits and is approved for your car.'}
-  else{vd.className='note bad';vd.textContent='Over 3 %: this is a large change. ABS, stability control and cruise control may not like it, and the tire may not be approved for your car.'}
-  if(factor<.94||factor>1.0){vd.textContent+=` Note: your stored value is ${(factor*100).toFixed(1)} % of the current tire's nominal circumference; usually it is about 96–98 %. Check the current size is right.`}
+  if(a<=2){vd.className='note ok';vd.textContent=t('ok')}
+  else if(a<=3){vd.className='note';vd.textContent=t('mid')}
+  else{vd.className='note bad';vd.textContent=t('bad')}
+  if(factor<.94||factor>1.0)vd.textContent+=t('odd')(t('pct')(nf(factor*100,1)));
   $('sum').innerHTML=`
-  <p><b>1. Diameter</b> = rim × 25.4 + 2 × width × aspect ÷ 100<br>
-  <code>${o.r} × 25.4 + 2 × ${o.w} × ${o.a} ÷ 100 = ${f1(o.d)} mm</code><br>
-  <code>${n.r} × 25.4 + 2 × ${n.w} × ${n.a} ÷ 100 = ${f1(n.d)} mm</code></p>
-  <p><b>2. Circumference</b> = π × diameter<br>
+  <p><b>1. ${t('dia')}</b> = ${t('diaF')}<br>
+  <code>${o.r} × ${f1(25.4)} + 2 × ${o.w} × ${o.a} ÷ 100 = ${f1(o.d)} mm</code><br>
+  <code>${n.r} × ${f1(25.4)} + 2 × ${n.w} × ${n.a} ÷ 100 = ${f1(n.d)} mm</code></p>
+  <p><b>2. ${t('circ')}</b> = ${t('circF')}<br>
   <code>π × ${f1(o.d)} = ${f1(o.c)} mm</code> &nbsp; <code>π × ${f1(n.d)} = ${f1(n.c)} mm</code></p>
-  <p><b>3. New value</b> = stored value × new ÷ old<br>
+  <p><b>3. ${t('nv')}</b> = ${t('nvF')}<br>
   <code>${v} × ${f1(n.c)} ÷ ${f1(o.c)} = ${f1(nv)} → ${f0(nv)} mm</code></p>
-  <p class="hint">The stored value is the rolling circumference, which is a little less than the unloaded one because the tire flattens under the car's weight. Scaling from your stored value keeps that difference.</p>`;
-  $('spd').tBodies[0].innerHTML=[30,50,90,100,120,130].map(s=>{const r=s*ratio;return`<tr><td>${s} km/h</td><td>${f1(r)} km/h</td><td>${(r-s>=0?'+':'−')+f1(Math.abs(r-s))}</td></tr>`}).join('');
+  <p class="hint">${t('sumNote')}</p>`;
+  $('spd').tBodies[0].innerHTML=[30,50,90,100,120,130].map(s=>{const r=s*ratio,u=t('kmh');return`<tr><td>${s} ${u}</td><td>${f1(r)} ${u}</td><td>${(r-s>=0?'+':'−')+f1(Math.abs(r-s))}</td></tr>`}).join('');
   draw();
 }
 
 const s=$('s');
 function tire(cx,cy,R,rr,lab,sub,hi){
-  const spokes=Array.from({length:5},(_,i)=>{const t=i*72*Math.PI/180;return`<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(t)*rr*.82}" y2="${cy-Math.cos(t)*rr*.82}" stroke="var(--rim)" stroke-width="${Math.max(4,rr*.12)}" stroke-linecap="round"/>`}).join('');
-  const tread=Array.from({length:36},(_,i)=>{const t=i*10*Math.PI/180;return`<line x1="${cx+Math.sin(t)*R*.97}" y1="${cy-Math.cos(t)*R*.97}" x2="${cx+Math.sin(t)*R}" y2="${cy-Math.cos(t)*R}" stroke="var(--bg)" stroke-opacity=".35" stroke-width="2"/>`}).join('');
+  const spokes=Array.from({length:5},(_,i)=>{const a=i*72*Math.PI/180;return`<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(a)*rr*.82}" y2="${cy-Math.cos(a)*rr*.82}" stroke="var(--rim)" stroke-width="${Math.max(4,rr*.12)}" stroke-linecap="round"/>`}).join('');
+  const tread=Array.from({length:36},(_,i)=>{const a=i*10*Math.PI/180;return`<line x1="${cx+Math.sin(a)*R*.97}" y1="${cy-Math.cos(a)*R*.97}" x2="${cx+Math.sin(a)*R}" y2="${cy-Math.cos(a)*R}" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>`}).join('');
   return`<ellipse cx="${cx}" cy="${cy+R+4}" rx="${R*.85}" ry="5" fill="var(--ink)" opacity=".15"/>
-  <circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--rub)" stroke="${hi?'var(--acc)':'none'}" stroke-width="3"/>${tread}
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--rub)" stroke="${hi?'var(--acc)':'var(--line)'}" stroke-width="${hi?3:1}"/>${tread}
   <circle cx="${cx}" cy="${cy}" r="${rr}" fill="var(--panel)"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="var(--rim)" stroke-width="${Math.max(3,rr*.08)}"/>
   ${spokes}<circle cx="${cx}" cy="${cy}" r="${rr*.16}" fill="var(--rim)"/>
   <text x="${cx}" y="${cy-(R+rr)/2+6}" text-anchor="middle" fill="#f4f4f2" font-size="${Math.max(11,Math.min(16,(R-rr)*.55))}">${lab}</text>
@@ -210,19 +284,38 @@ function draw(){
   const k=Math.min((H-64)/maxD,(W-gap*3)/(o.d+n.d));
   const base=H-40;
   const R1=o.d*k/2,R2=n.d*k/2,r1=o.r*25.4*k/2,r2=n.r*25.4*k/2;
-  const total=2*R1+2*R2+gap,x0=(W-total)/2;
-  s.innerHTML=`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="2"/>
-  <line x1="${x0}" x2="${W-x0}" y1="${base-n.d*k}" y2="${base-n.d*k}" stroke="var(--mute)" stroke-dasharray="4 4" opacity="${Math.abs(o.d-n.d)>1?.7:0}"/>`
-  +tire(x0+R1,base-R1,R1,r1,o.label,'Current',false)+tire(x0+2*R1+gap+R2,base-R2,R2,r2,n.label,'New',true);
+  const x0=(W-(2*R1+2*R2+gap))/2;
+  s.innerHTML=`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="2"/>`
+  +tire(x0+R1,base-R1,R1,r1,o.label,t('curT'),false)+tire(x0+2*R1+gap+R2,base-R2,R2,r2,n.label,t('newT'),true);
 }
 const ro=new ResizeObserver(draw);ro.observe(s);
+
+function applyLang(){
+  root.lang=L;document.title=t('doc');
+  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
+  $('lang-en').setAttribute('aria-pressed',L==='en');$('lang-tr').setAttribute('aria-pressed',L==='tr');
+  $('chips').setAttribute('aria-label',t('chips'));s.setAttribute('aria-label',t('figL'));
+  themeUI();calc();
+}
+function setLang(l){L=l;try{localStorage.setItem(LKEY,l)}catch(e){}applyLang()}
+$('lang-en').addEventListener('click',()=>setLang('en'));
+$('lang-tr').addEventListener('click',()=>setLang('tr'));
+
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+const MOON='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z';
+const SUN='M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';
+function themeUI(){const d=isDark();$('themeIcon').setAttribute('d',d?SUN:MOON);$('themeLabel').textContent=d?t('day'):t('night');$('theme').setAttribute('aria-pressed',d)}
+$('theme').addEventListener('click',()=>{const n=isDark()?'light':'dark';root.dataset.theme=n;try{localStorage.setItem(TKEY,n)}catch(e){}themeUI()});
+mq.addEventListener('change',themeUI);
+new MutationObserver(themeUI).observe(root,{attributes:true,attributeFilter:['data-theme']});
 
 for(const id of['oldSize','oldVal','newSize'])$(id).addEventListener('input',calc);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('swap').addEventListener('click',()=>{if(!res)return;const a=$('oldSize').value;$('oldSize').value=$('newSize').value;$('newSize').value=a;$('oldVal').value=Math.round(res.nv);calc()});
 $('reset').addEventListener('click',()=>{for(const k in DEF)$(k).value=DEF[k];calc()});
-$('copy').addEventListener('click',async()=>{if(!res)return;const b=$('copy');try{await navigator.clipboard.writeText(String(Math.round(res.nv)));b.textContent='Copied'}catch(e){b.textContent='Copy failed – select the number'}setTimeout(()=>b.textContent='Copy new value',1600)});
-calc();
+$('copy').addEventListener('click',async()=>{if(!res)return;const b=$('copy');try{await navigator.clipboard.writeText(String(Math.round(res.nv)));b.textContent=t('copied')}catch(e){b.textContent=t('copyFail')}setTimeout(()=>b.textContent=t('copy'),1600)});
+applyLang();
 }
 </script>
 </body>

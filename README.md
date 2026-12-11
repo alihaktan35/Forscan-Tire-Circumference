@@ -13,8 +13,10 @@ It runs in the browser: one HTML file with no build step, dependencies or tracki
 - Writes out the calculation step by step
 - Shows how wrong the speedometer would be if you keep the old value
 - Copy, swap and reset buttons, plus quick buttons for common sizes
-- Remembers what you entered in your browser (`localStorage`)
-- Light and dark mode, and works on phones
+- **English / Türkçe** switch. FORScan's setting names, such as "Tire Circumference, mm" and BdyCM, stay in English in both languages, the way FORScan shows them.
+- **Night mode** toggle. By default it follows your system's light or dark setting.
+- Remembers your inputs, language and theme in your browser (`localStorage`)
+- Works on phones
 
 ## How it works
 
